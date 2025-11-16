@@ -13,5 +13,11 @@ def create_embedding_provider(settings: EmbeddingProviderSettings) -> EmbeddingP
         from mcp_server_qdrant.embeddings.fastembed import FastEmbedProvider
 
         return FastEmbedProvider(settings.model_name)
+    elif settings.provider_type == EmbeddingProviderType.VOYAGE:
+        from mcp_server_qdrant.embeddings.voyage import VoyageEmbedProvider
+
+        if not settings.voyage_api_key:
+            raise ValueError("VOYAGE_API_KEY is required for Voyage AI provider")
+        return VoyageEmbedProvider(settings.model_name, settings.voyage_api_key)
     else:
         raise ValueError(f"Unsupported embedding provider: {settings.provider_type}")

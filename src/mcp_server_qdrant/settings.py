@@ -46,6 +46,19 @@ class EmbeddingProviderSettings(BaseSettings):
         default="sentence-transformers/all-MiniLM-L6-v2",
         validation_alias="EMBEDDING_MODEL",
     )
+    voyage_api_key: str | None = Field(
+        default=None,
+        validation_alias="VOYAGE_API_KEY",
+    )
+
+    @model_validator(mode="after")
+    def check_voyage_api_key(self) -> "EmbeddingProviderSettings":
+        if self.provider_type == EmbeddingProviderType.VOYAGE:
+            if not self.voyage_api_key:
+                raise ValueError(
+                    "VOYAGE_API_KEY is required when using EMBEDDING_PROVIDER='voyage'"
+                )
+        return self
 
 
 class FilterableField(BaseModel):

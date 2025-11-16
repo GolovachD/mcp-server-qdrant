@@ -44,8 +44,9 @@ The configuration of the server is done using environment variables:
 | `QDRANT_API_KEY`         | API key for the Qdrant server                                       | None                                                              |
 | `COLLECTION_NAME`        | Name of the default collection to use.                              | None                                                              |
 | `QDRANT_LOCAL_PATH`      | Path to the local Qdrant database (alternative to `QDRANT_URL`)     | None                                                              |
-| `EMBEDDING_PROVIDER`     | Embedding provider to use (currently only "fastembed" is supported) | `fastembed`                                                       |
+| `EMBEDDING_PROVIDER`     | Embedding provider to use ("fastembed" or "voyage")                 | `fastembed`                                                       |
 | `EMBEDDING_MODEL`        | Name of the embedding model to use                                  | `sentence-transformers/all-MiniLM-L6-v2`                          |
+| `VOYAGE_API_KEY`         | API key for Voyage AI (required when `EMBEDDING_PROVIDER=voyage`)   | None                                                              |
 | `TOOL_STORE_DESCRIPTION` | Custom description for the store tool                               | See default in [`settings.py`](src/mcp_server_qdrant/settings.py) |
 | `TOOL_FIND_DESCRIPTION`  | Custom description for the find tool                                | See default in [`settings.py`](src/mcp_server_qdrant/settings.py) |
 
@@ -76,12 +77,25 @@ important ones are listed below:
 
 When using [`uvx`](https://docs.astral.sh/uv/guides/tools/#running-tools) no specific installation is needed to directly run *mcp-server-qdrant*.
 
+**With FastEmbed (default):**
 ```shell
 QDRANT_URL="http://localhost:6333" \
 COLLECTION_NAME="my-collection" \
 EMBEDDING_MODEL="sentence-transformers/all-MiniLM-L6-v2" \
 uvx mcp-server-qdrant
 ```
+
+**With Voyage AI:**
+```shell
+QDRANT_URL="http://localhost:6333" \
+COLLECTION_NAME="my-collection" \
+EMBEDDING_PROVIDER="voyage" \
+EMBEDDING_MODEL="voyage-code-3" \
+VOYAGE_API_KEY="pa-your-api-key" \
+uvx --with voyageai mcp-server-qdrant
+```
+
+> Note: When using Voyage AI, you need to install the `voyageai` package using `--with voyageai` flag.
 
 #### Transport Protocols
 
@@ -145,6 +159,7 @@ npx @smithery/cli install mcp-server-qdrant --client claude
 To use this server with the Claude Desktop app, add the following configuration to the "mcpServers" section of your
 `claude_desktop_config.json`:
 
+**With FastEmbed (default):**
 ```json
 {
   "qdrant": {
@@ -155,6 +170,24 @@ To use this server with the Claude Desktop app, add the following configuration 
       "QDRANT_API_KEY": "your_api_key",
       "COLLECTION_NAME": "your-collection-name",
       "EMBEDDING_MODEL": "sentence-transformers/all-MiniLM-L6-v2"
+    }
+  }
+}
+```
+
+**With Voyage AI:**
+```json
+{
+  "qdrant": {
+    "command": "uvx",
+    "args": ["mcp-server-qdrant"],
+    "env": {
+      "QDRANT_URL": "https://xyz-example.eu-central.aws.cloud.qdrant.io:6333",
+      "QDRANT_API_KEY": "your_api_key",
+      "COLLECTION_NAME": "your-collection-name",
+      "EMBEDDING_PROVIDER": "voyage",
+      "EMBEDDING_MODEL": "voyage-code-3",
+      "VOYAGE_API_KEY": "pa-your-voyage-api-key"
     }
   }
 }
@@ -178,8 +211,37 @@ For local Qdrant mode:
 
 This MCP server will automatically create a collection with the specified name if it doesn't exist.
 
-By default, the server will use the `sentence-transformers/all-MiniLM-L6-v2` embedding model to encode memories.
-For the time being, only [FastEmbed](https://qdrant.github.io/fastembed/) models are supported.
+By default, the server will use the `sentence-transformers/all-MiniLM-L6-v2` embedding model with FastEmbed to encode memories.
+
+### Supported Embedding Providers
+
+The server supports multiple embedding providers:
+
+#### FastEmbed (default)
+[FastEmbed](https://qdrant.github.io/fastembed/) provides fast, local embedding models:
+- No API key required
+- Models run locally
+- Examples: `sentence-transformers/all-MiniLM-L6-v2`, `BAAI/bge-small-en-v1.5`
+
+#### Voyage AI
+[Voyage AI](https://www.voyageai.com/) provides state-of-the-art embedding models via API:
+- Requires `VOYAGE_API_KEY` environment variable
+- Set `EMBEDDING_PROVIDER=voyage`
+- Supported models:
+  - `voyage-code-3` - Optimized for code (1024 dimensions)
+  - `voyage-3` - General purpose (1024 dimensions)
+  - `voyage-3-lite` - Faster, smaller model (512 dimensions)
+  - `voyage-finance-2`, `voyage-law-2`, `voyage-multilingual-2` - Domain-specific models
+
+Example configuration with Voyage AI:
+```bash
+QDRANT_URL="http://localhost:6333" \
+COLLECTION_NAME="my-collection" \
+EMBEDDING_PROVIDER="voyage" \
+EMBEDDING_MODEL="voyage-code-3" \
+VOYAGE_API_KEY="pa-xxx" \
+uvx mcp-server-qdrant
+```
 
 ## Support for other tools
 

@@ -12,6 +12,9 @@ dependencies = [
     "fastmcp>=2.7.0",
 ]
 
+[project.optional-dependencies]
+voyage = ["voyageai>=0.2.0"]
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
